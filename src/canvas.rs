@@ -77,6 +77,7 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn draw_triangle(
         &mut self,
         x0: usize,
@@ -90,5 +91,59 @@ impl<'a> Canvas<'a> {
         self.draw_line(x0, y0, x1, y1, color);
         self.draw_line(x1, y1, x2, y2, color);
         self.draw_line(x2, y2, x0, y0, color);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn fill_flat_bottom_triangle(
+        &mut self,
+        x0: usize,
+        y0: usize,
+        x1: usize,
+        y1: usize,
+        x2: usize,
+        y2: usize,
+        color: u32,
+    ) {
+        let inv_slope_1 = (x1 as f32 - x0 as f32) / (y1 - y0) as f32;
+        let inv_slope_2 = (x2 as f32 - x0 as f32) / (y2 - y0) as f32;
+
+        let mut x_start = x0 as f32;
+        let mut x_end = x0 as f32;
+
+        for y in y0..y2 {
+            self.draw_line(x_start as usize, y, x_end as usize, y, color);
+            x_start += inv_slope_1;
+            x_end += inv_slope_2;
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw_filled_triangle(
+        &mut self,
+        mut x0: usize,
+        mut y0: usize,
+        mut x1: usize,
+        mut y1: usize,
+        mut x2: usize,
+        mut y2: usize,
+        color: u32,
+    ) {
+        if y0 > y1 {
+            std::mem::swap(&mut y0, &mut y1);
+            std::mem::swap(&mut x0, &mut x1);
+        }
+        if y1 > y2 {
+            std::mem::swap(&mut y1, &mut y2);
+            std::mem::swap(&mut x1, &mut x2);
+        }
+        if y0 > y1 {
+            std::mem::swap(&mut y0, &mut y1);
+            std::mem::swap(&mut x0, &mut x1);
+        }
+
+        let mx = y1;
+        let my = (((x2 - x0) * (y1 - y0)) as f32 / (y2 - y0) as f32) + x0 as f32;
+
+        self.fill_flat_bottom_triangle(x0, y0, x1, y1, mx, my as usize, color);
     }
 }

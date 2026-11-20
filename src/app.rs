@@ -12,7 +12,9 @@ use winit::window::{Window, WindowId};
 use crate::canvas::Canvas;
 use crate::mesh::Mesh;
 use crate::triangle::Triangle;
-use crate::vector::{Vec2, Vec3, vec3_cross, vec3_dot, vec3_rotate_x, vec3_rotate_y, vec3_rotate_z, vec3_sub};
+use crate::vector::{
+    Vec2, Vec3, vec3_cross, vec3_dot, vec3_rotate_x, vec3_rotate_y, vec3_rotate_z, vec3_sub,
+};
 
 const FPS: u64 = 60;
 const FRAME_TARGET_TIME: time::Duration = time::Duration::from_millis(1000 / FPS);
@@ -132,41 +134,43 @@ impl App {
             canvas.clear(0xFF000000);
             canvas.draw_grid(0xFF333333);
 
-            (0..self.triangle_to_render.len()).for_each(|i| {
-                let triangle = &self.triangle_to_render[i];
+            // (0..self.triangle_to_render.len()).for_each(|i| {
+            //     let triangle = &self.triangle_to_render[i];
 
-                canvas.draw_rect(
-                    triangle.point[0].x as usize,
-                    triangle.point[0].y as usize,
-                    3,
-                    3,
-                    0xFFFFFF00,
-                );
-                canvas.draw_rect(
-                    triangle.point[1].x as usize,
-                    triangle.point[1].y as usize,
-                    3,
-                    3,
-                    0xFFFFFF00,
-                );
-                canvas.draw_rect(
-                    triangle.point[2].x as usize,
-                    triangle.point[2].y as usize,
-                    3,
-                    3,
-                    0xFFFFFF00,
-                );
+            //     canvas.draw_rect(
+            //         triangle.point[0].x as usize,
+            //         triangle.point[0].y as usize,
+            //         3,
+            //         3,
+            //         0xFFFFFF00,
+            //     );
+            //     canvas.draw_rect(
+            //         triangle.point[1].x as usize,
+            //         triangle.point[1].y as usize,
+            //         3,
+            //         3,
+            //         0xFFFFFF00,
+            //     );
+            //     canvas.draw_rect(
+            //         triangle.point[2].x as usize,
+            //         triangle.point[2].y as usize,
+            //         3,
+            //         3,
+            //         0xFFFFFF00,
+            //     );
 
-                canvas.draw_triangle(
-                    triangle.point[0].x as usize,
-                    triangle.point[0].y as usize,
-                    triangle.point[1].x as usize,
-                    triangle.point[1].y as usize,
-                    triangle.point[2].x as usize,
-                    triangle.point[2].y as usize,
-                    0xFF00FF00,
-                );
-            });
+            //     canvas.draw_triangle(
+            //         triangle.point[0].x as usize,
+            //         triangle.point[0].y as usize,
+            //         triangle.point[1].x as usize,
+            //         triangle.point[1].y as usize,
+            //         triangle.point[2].x as usize,
+            //         triangle.point[2].y as usize,
+            //         0xFF00FF00,
+            //     );
+            // });
+
+            canvas.draw_filled_triangle(300, 100, 50, 400, 500, 700, 0xFF00FF00);
 
             let _ = buffer.present();
         }
