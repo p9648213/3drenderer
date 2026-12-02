@@ -110,10 +110,34 @@ impl<'a> Canvas<'a> {
         let mut x_start = x0 as f32;
         let mut x_end = x0 as f32;
 
-        for y in y0..y2 {
+        for y in y0..=y2 {
             self.draw_line(x_start as usize, y, x_end as usize, y, color);
             x_start += inv_slope_1;
             x_end += inv_slope_2;
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn fill_flat_top_triangle(
+        &mut self,
+        x0: usize,
+        y0: usize,
+        x1: usize,
+        y1: usize,
+        x2: usize,
+        y2: usize,
+        color: u32,
+    ) {
+        let inv_slope_1 = (x2 as f32 - x0 as f32) / (y2 - y0) as f32;
+        let inv_slope_2 = (x2 as f32 - x1 as f32) / (y2 - y1) as f32;
+
+        let mut x_start = x2 as f32;
+        let mut x_end = x2 as f32;
+
+        for y in (y0..=y2).rev() {
+            self.draw_line(x_start as usize, y, x_end as usize, y, color);
+            x_start -= inv_slope_1;
+            x_end -= inv_slope_2;
         }
     }
 
@@ -141,9 +165,16 @@ impl<'a> Canvas<'a> {
             std::mem::swap(&mut x0, &mut x1);
         }
 
-        let mx = y1;
-        let my = (((x2 - x0) * (y1 - y0)) as f32 / (y2 - y0) as f32) + x0 as f32;
+        if y1 == y2 {
+            self.fill_flat_bottom_triangle(x0, y0, x1, y1, x2, y2, color);
+        } else if y0 == y1 {
+            self.fill_flat_top_triangle(x0, y0, x1, y1, x2, y2, color);
+        } else {
+            let mx = y1;
+            let my = (((x2 - x0) * (y1 - y0)) as f32 / (y2 - y0) as f32) + x0 as f32;
 
-        self.fill_flat_bottom_triangle(x0, y0, x1, y1, mx, my as usize, color);
+            self.fill_flat_bottom_triangle(x0, y0, x1, y1, mx, my as usize, color);
+            self.fill_flat_top_triangle(x1, y1, mx, my as usize, x2, y2, color);
+        }
     }
 }
