@@ -256,6 +256,13 @@ impl App {
             y: self.fov_factor * (point.y / point.z),
         }
     }
+    
+    fn _orthographic_project(&self, point: Vec3) -> Vec2 {
+        Vec2 {
+            x: self.fov_factor * point.x,
+            y: self.fov_factor * point.y ,
+        }
+    }
 }
 
 #[rustfmt::skip]
