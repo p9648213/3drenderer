@@ -1,7 +1,9 @@
 use crate::app::run_event_loop;
 
 mod app;
+#[allow(dead_code)]
 mod canvas;
+#[allow(dead_code)]
 mod vector;
 mod mesh;
 mod triangle;

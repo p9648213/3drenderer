@@ -134,43 +134,29 @@ impl App {
             canvas.clear(0xFF000000);
             canvas.draw_grid(0xFF333333);
 
-            // (0..self.triangle_to_render.len()).for_each(|i| {
-            //     let triangle = &self.triangle_to_render[i];
+            (0..self.triangle_to_render.len()).for_each(|i| {
+                let triangle = &self.triangle_to_render[i];
 
-            //     canvas.draw_rect(
-            //         triangle.point[0].x as usize,
-            //         triangle.point[0].y as usize,
-            //         3,
-            //         3,
-            //         0xFFFFFF00,
-            //     );
-            //     canvas.draw_rect(
-            //         triangle.point[1].x as usize,
-            //         triangle.point[1].y as usize,
-            //         3,
-            //         3,
-            //         0xFFFFFF00,
-            //     );
-            //     canvas.draw_rect(
-            //         triangle.point[2].x as usize,
-            //         triangle.point[2].y as usize,
-            //         3,
-            //         3,
-            //         0xFFFFFF00,
-            //     );
+                canvas.draw_filled_triangle(
+                    triangle.point[0].x as i32,
+                    triangle.point[0].y as i32,
+                    triangle.point[1].x as i32,
+                    triangle.point[1].y as i32,
+                    triangle.point[2].x as i32,
+                    triangle.point[2].y as i32,
+                    0xFFFFFFFF,
+                );
 
-            //     canvas.draw_triangle(
-            //         triangle.point[0].x as usize,
-            //         triangle.point[0].y as usize,
-            //         triangle.point[1].x as usize,
-            //         triangle.point[1].y as usize,
-            //         triangle.point[2].x as usize,
-            //         triangle.point[2].y as usize,
-            //         0xFF00FF00,
-            //     );
-            // });
-
-            canvas.draw_filled_triangle(300, 100, 50, 400, 500, 700, 0xFF00FF00);
+                canvas.draw_triangle(
+                    triangle.point[0].x as i32,
+                    triangle.point[0].y as i32,
+                    triangle.point[1].x as i32,
+                    triangle.point[1].y as i32,
+                    triangle.point[2].x as i32,
+                    triangle.point[2].y as i32,
+                    0xFF000000,
+                );
+            });
 
             let _ = buffer.present();
         }
@@ -188,8 +174,8 @@ impl App {
         self.triangle_to_render = Vec::new();
 
         self.mesh.rotation.x += 0.01;
-        self.mesh.rotation.y += 0.00;
-        self.mesh.rotation.z += 0.00;
+        self.mesh.rotation.y += 0.01;
+        self.mesh.rotation.z += 0.01;
 
         for i in 0..self.mesh.faces.len() {
             let mesh_face = &self.mesh.faces[i];
