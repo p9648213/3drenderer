@@ -4,7 +4,7 @@ use std::path::Path;
 use std::rc::Rc;
 use std::time;
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, KeyEvent, WindowEvent};
+use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, EventLoop, OwnedDisplayHandle};
 use winit::keyboard::{Key, NamedKey};
 use winit::window::{Window, WindowId};
@@ -16,8 +16,22 @@ use crate::vector::{
     Vec2, Vec3, vec3_cross, vec3_dot, vec3_rotate_x, vec3_rotate_y, vec3_rotate_z, vec3_sub,
 };
 
-const FPS: u64 = 60;
+const FPS: u64 = 120;
 const FRAME_TARGET_TIME: time::Duration = time::Duration::from_millis(1000 / FPS);
+
+#[derive(Debug, PartialEq)]
+pub enum CullMethod {
+    None,
+    BackFace,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum RenderMethod {
+    Wire,
+    WireVertex,
+    FillTriangle,
+    FillTriangleWire,
+}
 
 #[derive(Debug)]
 struct App {
@@ -28,6 +42,8 @@ struct App {
     previous_frame_time: time::Instant,
     mesh: Mesh,
     triangle_to_render: Vec<Triangle>,
+    cull_method: CullMethod,
+    render_method: RenderMethod,
 }
 
 #[derive(Debug)]
@@ -86,17 +102,16 @@ impl ApplicationHandler for App {
         }
 
         match event {
-            WindowEvent::KeyboardInput {
-                event:
-                    KeyEvent {
-                        logical_key: Key::Named(NamedKey::Escape),
-                        state: ElementState::Pressed,
-                        ..
-                    },
-                ..
-            } => {
-                event_loop.exit();
-            }
+            WindowEvent::KeyboardInput { event, .. } => match event.logical_key.as_ref() {
+                Key::Named(NamedKey::Escape) => event_loop.exit(),
+                Key::Character("1") => self.render_method = RenderMethod::WireVertex,
+                Key::Character("2") => self.render_method = RenderMethod::Wire,
+                Key::Character("3") => self.render_method = RenderMethod::FillTriangle,
+                Key::Character("4") => self.render_method = RenderMethod::FillTriangleWire,
+                Key::Character("c") => self.cull_method = CullMethod::BackFace,
+                Key::Character("d") => self.cull_method = CullMethod::None,
+                _ => {}
+            },
             WindowEvent::Resized(size) => {
                 if let AppState::Running { surface, .. } = &mut self.state
                     && let (Some(width), Some(height)) =
@@ -137,25 +152,58 @@ impl App {
             (0..self.triangle_to_render.len()).for_each(|i| {
                 let triangle = &self.triangle_to_render[i];
 
-                canvas.draw_filled_triangle(
-                    triangle.point[0].x as i32,
-                    triangle.point[0].y as i32,
-                    triangle.point[1].x as i32,
-                    triangle.point[1].y as i32,
-                    triangle.point[2].x as i32,
-                    triangle.point[2].y as i32,
-                    0xFFFFFFFF,
-                );
+                if self.render_method == RenderMethod::FillTriangle
+                    || self.render_method == RenderMethod::FillTriangleWire
+                {
+                    canvas.draw_filled_triangle(
+                        triangle.point[0].x as i32,
+                        triangle.point[0].y as i32,
+                        triangle.point[1].x as i32,
+                        triangle.point[1].y as i32,
+                        triangle.point[2].x as i32,
+                        triangle.point[2].y as i32,
+                        0xFF555555,
+                    );
+                }
 
-                canvas.draw_triangle(
-                    triangle.point[0].x as i32,
-                    triangle.point[0].y as i32,
-                    triangle.point[1].x as i32,
-                    triangle.point[1].y as i32,
-                    triangle.point[2].x as i32,
-                    triangle.point[2].y as i32,
-                    0xFF000000,
-                );
+                if self.render_method == RenderMethod::Wire
+                    || self.render_method == RenderMethod::WireVertex
+                    || self.render_method == RenderMethod::FillTriangleWire
+                {
+                    canvas.draw_triangle(
+                        triangle.point[0].x as i32,
+                        triangle.point[0].y as i32,
+                        triangle.point[1].x as i32,
+                        triangle.point[1].y as i32,
+                        triangle.point[2].x as i32,
+                        triangle.point[2].y as i32,
+                        0xFFFFFFFF,
+                    );
+                }
+
+                if self.render_method == RenderMethod::WireVertex {
+                    canvas.draw_rect(
+                        triangle.point[0].x as usize - 3,
+                        triangle.point[0].y as usize - 3,
+                        6,
+                        6,
+                        0xFFFF9D9C,
+                    );
+                    canvas.draw_rect(
+                        triangle.point[1].x as usize - 3,
+                        triangle.point[1].y as usize - 3,
+                        6,
+                        6,
+                        0xFFFF9D9C,
+                    );
+                    canvas.draw_rect(
+                        triangle.point[2].x as usize - 3,
+                        triangle.point[2].y as usize - 3,
+                        6,
+                        6,
+                        0xFFFF9D9C,
+                    );
+                }
             });
 
             let _ = buffer.present();
@@ -203,21 +251,23 @@ impl App {
             });
 
             // Backface culling
-            let vector_a = transformed_vertices[0];
-            let vector_b = transformed_vertices[1];
-            let vector_c = transformed_vertices[2];
+            if self.cull_method == CullMethod::BackFace {
+                let vector_a = transformed_vertices[0];
+                let vector_b = transformed_vertices[1];
+                let vector_c = transformed_vertices[2];
 
-            let vector_ab = vec3_sub(vector_b, vector_a);
-            let vector_ac = vec3_sub(vector_c, vector_a);
+                let vector_ab = vec3_sub(vector_b, vector_a);
+                let vector_ac = vec3_sub(vector_c, vector_a);
 
-            let normal = vec3_cross(vector_ab, vector_ac);
+                let normal = vec3_cross(vector_ab, vector_ac);
 
-            let camera_ray = vec3_sub(self.camera_position, vector_a);
+                let camera_ray = vec3_sub(self.camera_position, vector_a);
 
-            let dot_normal_camera = vec3_dot(normal, camera_ray);
+                let dot_normal_camera = vec3_dot(normal, camera_ray);
 
-            if dot_normal_camera < 0.0 {
-                continue;
+                if dot_normal_camera < 0.0 {
+                    continue;
+                }
             }
 
             // Projection
@@ -242,11 +292,11 @@ impl App {
             y: self.fov_factor * (point.y / point.z),
         }
     }
-    
+
     fn _orthographic_project(&self, point: Vec3) -> Vec2 {
         Vec2 {
             x: self.fov_factor * point.x,
-            y: self.fov_factor * point.y ,
+            y: self.fov_factor * point.y,
         }
     }
 }
@@ -268,6 +318,8 @@ pub fn run_event_loop() {
         previous_frame_time: std::time::Instant::now(),
         mesh: Mesh::default(),
         triangle_to_render: Vec::new(),
+        render_method: RenderMethod::Wire,
+        cull_method: CullMethod::BackFace
     };
 
     app.mesh.load_obj_file_data(Path::new("assets/cube.obj"));

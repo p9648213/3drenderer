@@ -65,6 +65,25 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    pub fn draw_rect(
+        &mut self,
+        x: usize,
+        y: usize,
+        rect_width: usize,
+        rect_height: usize,
+        color: u32,
+    ) {
+        let max_x = (x + rect_width).min(self.width);
+        let max_y = (y + rect_height).min(self.height);
+
+        for current_y in y..max_y {
+            let row_offset = current_y * self.width;
+            for current_x in x..max_x {
+                self.buffer[row_offset + current_x] = color;
+            }
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn draw_triangle(
         &mut self,
