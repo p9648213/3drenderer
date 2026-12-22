@@ -5,6 +5,7 @@ mod app;
 mod canvas;
 #[allow(dead_code)]
 mod vector;
+#[allow(dead_code)]
 mod mesh;
 mod triangle;
 

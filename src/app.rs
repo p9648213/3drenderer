@@ -1,6 +1,5 @@
 use softbuffer::{Context, Surface};
 use std::num::NonZeroU32;
-use std::path::Path;
 use std::rc::Rc;
 use std::time;
 use winit::application::ApplicationHandler;
@@ -162,7 +161,7 @@ impl App {
                         triangle.point[1].y as i32,
                         triangle.point[2].x as i32,
                         triangle.point[2].y as i32,
-                        0xFF555555,
+                        triangle.color,
                     );
                 }
 
@@ -271,18 +270,50 @@ impl App {
             }
 
             // Projection
-            let mut projected_triangle = Triangle::default();
+            let mut projected_points: [Vec2; 3] =
+                [Vec2::default(), Vec2::default(), Vec2::default()];
 
             (0..3).for_each(|j| {
-                let mut projected_points = self.perspective_project(transformed_vertices[j]);
+                projected_points[j] = self.perspective_project(transformed_vertices[j]);
 
-                projected_points.x += width as f32 / 2.0;
-                projected_points.y += height as f32 / 2.0;
-
-                projected_triangle.point[j] = projected_points;
+                projected_points[j].x += width as f32 / 2.0;
+                projected_points[j].y += height as f32 / 2.0;
             });
 
+            // Calculate the average depth for each face based on the vertices after transformation
+            let avg_depth =
+                (transformed_vertices[0].z + transformed_vertices[1].z + transformed_vertices[2].z)
+                    / 3.0;
+
+            let projected_triangle = Triangle {
+                point: [
+                    Vec2 {
+                        x: projected_points[0].x,
+                        y: projected_points[0].y,
+                    },
+                    Vec2 {
+                        x: projected_points[1].x,
+                        y: projected_points[1].y,
+                    },
+                    Vec2 {
+                        x: projected_points[2].x,
+                        y: projected_points[2].y,
+                    },
+                ],
+                color: mesh_face.color,
+                avg_depth,
+            };
+
             self.triangle_to_render.push(projected_triangle);
+        }
+
+        // Sort the triangles to render by their avg_depth
+        for i in 0..self.triangle_to_render.len() {
+            for j in i..self.triangle_to_render.len() {
+                if self.triangle_to_render[i].avg_depth > self.triangle_to_render[j].avg_depth {
+                    self.triangle_to_render.swap(i, j);
+                }
+            }
         }
     }
 
@@ -322,7 +353,8 @@ pub fn run_event_loop() {
         cull_method: CullMethod::BackFace
     };
 
-    app.mesh.load_obj_file_data(Path::new("assets/cube.obj"));
+    // app.mesh.load_obj_file_data(Path::new("assets/cube.obj"));
+    app.mesh.load_cube_mesh_data();
 
     event_loop.run_app(&mut app).unwrap();
 }
